@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: lab5_postgres
+    environment:
+      POSTGRES_USER: app_user
+      POSTGRES_PASSWORD: app_password
+      POSTGRES_DB: lab5_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - lab5_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app_user -d lab5_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lab5_api
+    environment:
+      APP_NAME: "Lab 5 — Testing API"
+      LOG_LEVEL: "INFO"
+      DATABASE_URL: "postgresql+psycopg2://app_user:app_password@db:5432/lab5_db"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  lab5_pgdata:
